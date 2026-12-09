@@ -3,9 +3,15 @@ services:
     name: blackout-mile
     runtime: node
     plan: free
-    buildCommand: npm ci --omit=dev
+    branch: main
+    autoDeployTrigger: checksPass
+    buildCommand: npm ci --omit=dev && npm run build
     startCommand: npm start
     healthCheckPath: /healthz
     envVars:
       - key: NODE_VERSION
         value: "22"
+      - key: BLACKOUT_CUTSCENES
+        value: "true"
+      - key: PUBLIC_ORIGIN
+        value: ""

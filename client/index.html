@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='5' fill='%23090d0b'/%3E%3Cpath d='M5 24L13 7h4l-6 13h4l7-13h5l-9 17z' fill='%23e59a3c'/%3E%3C/svg%3E"><title>Blackout Mile</title><link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/tactical.css"><script type="importmap">{"imports":{"three":"/three.js"}}</script></head>
+<body>
+<main id="view" aria-label="Blackout Mile game view"></main>
+<div id="danger-vignette" aria-hidden="true"></div>
+<div id="blackout-fx" aria-hidden="true"></div>
+<div id="hud" hidden>
+  <section id="mission"><div class="navigation"><span id="heading">N</span><time id="clock">08:00</time></div><div id="phase"></div><h2 id="objective"></h2><div id="relays"></div></section>
+  <section id="radar"><div class="radarhead"><span>SECTOR MAP</span></div><canvas id="map" width="184" height="184" aria-label="Squad and objectives map"></canvas><div id="squad"></div></section>
+  <div id="threat-arc" hidden></div><div id="crosshair" aria-hidden="true">+</div><div id="bearing"></div><div id="scan"></div><div id="notice" role="status"></div><div id="prompt"></div>
+  <section id="vitals"><div>HEALTH <span id="hp"></span></div><progress id="health" max="100"></progress><div>STAMINA</div><progress id="stamina" max="100"></progress><div>BOOST <span id="boost-value"></span></div><progress id="boost" max="100"></progress></section>
+  <div id="slots" aria-label="Equipment slots"></div>
+  <div id="medical" aria-label="Medical supplies"></div>
+  <section id="cast" aria-label="Healing progress" hidden><span id="cast-name"></span><progress id="cast-progress" max="1"></progress></section>
+  <div id="controls">WASD Move · W + Shift Sprint · Space Jump · R Reload · F5 Camera · E Interact / hold Revive · M Map · Esc Menu</div>
+  <section id="field-guide" aria-label="Co-op mission tutorial" hidden>
+    <div id="guide-title">Co-op field guide</div><p id="guide-step"></p>
+    <button id="hide-guide" type="button">Hide guide</button>
+  </section>
+</div>
+<section id="map-overlay" aria-labelledby="map-title" hidden>
+  <header><div><p class="eyebrow">BLACKOUT MILE</p><h2 id="map-title">Tactical Map</h2></div><div class="actions">
+    <button id="map-zoom-in" type="button" class="secondary" aria-label="Zoom map in">+</button>
+    <button id="map-zoom-out" type="button" class="secondary" aria-label="Zoom map out">−</button>
+    <button id="map-center" type="button" class="secondary">Reset view</button>
+    <button id="map-clear" type="button" class="secondary">Clear marker</button>
+    <button id="map-close" type="button">Close [M]</button>
+  </div></header>
+  <canvas id="full-map" aria-label="Terrain, landmarks and active safe zone"></canvas>
+  <footer><output id="map-coords"></output><output id="map-zone"></output><span>Drag to pan · Scroll to zoom · Click to mark · Esc closes</span></footer>
+</section>
+<section id="overlay" aria-label="Game menu">
+  <div class="lobby-brand" aria-hidden="true">BLACKOUT MILE <span>ONLINE OPERATIONS</span></div>
+  <aside class="operation" aria-label="Mission overview">
+    <span class="eyebrow">CO-OP EXTRACTION</span>
+    <h2>Central Dispatch</h2>
+    <p>Restore three relays. Make it back before the dark closes in.</p>
+    <span class="operation-detail">2–5 OPERATORS <span>08:00 MATCH</span></span>
+  </aside>
+  <div class="panel">
+    <div class="telemetry"><span id="connection">Connecting…</span><span id="record"></span></div><p class="eyebrow">SURVIVAL HORROR</p>
+    <h1>BLACKOUT<br>MILE</h1>
+    <div id="mode-picker"><div class="mode-tabs" aria-label="Multiplayer mode"><button type="button" data-mode="coop" aria-pressed="true">Co-op Extraction</button><button type="button" data-mode="survival" aria-pressed="false">Last Survivor</button></div>
+      <select id="mode" hidden aria-label="Match mode"><option value="coop">Co-op Extraction</option><option value="survival">Last Survivor</option></select>
+    </div>
+    <div id="entry" class="actions">
+      <button id="story-mode" type="button">Story Mode</button>
+      <a href="/sandbox" class="sandbox-link">Drift Chamber</a>
+      <button id="host-game" type="button">Host Game</button>
+      <button id="show-join" type="button" class="secondary">Join Game</button>
+    </div>
+    <section id="chapters" hidden aria-label="Story level select">
+      <label for="chapter">Level select</label><select id="chapter"></select>
+      <h2 id="chapter-place"></h2><p id="chapter-intro"></p>
+      <div class="actions"><button id="begin-chapter">Begin chapter</button><button class="secondary" id="story-back">Back</button></div>
+    </section>
+    <form id="join-form" hidden>
+      <label for="join-code">Room code</label>
+      <input id="join-code" type="text" maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Six characters" required>
+      <div class="actions"><button id="join-game" type="submit">Join Game</button><button id="back" type="button" class="secondary">Back</button></div>
+    </form>
+    <div id="lobby" hidden>
+      <div class="code-card">
+        <div><span class="caption">ROOM CODE</span><output id="room-code"></output></div>
+        <button id="copy-room" type="button" class="secondary">Copy code</button>
+        <button id="copy-invite" type="button" class="secondary">Copy invite</button>
+      </div>
+      <input id="invite-url" type="url" aria-label="Room invitation link" readonly hidden>
+      <p id="lobby-mode"></p>
+      <ul id="roster" aria-label="Players in this room"></ul>
+    </div>
+    <p id="status" role="status">Connecting to the game server…</p>
+    <p id="menu-error" role="alert" hidden></p>
+    <div class="actions" id="room-actions" hidden>
+      <button id="launch" type="button" hidden>Start Match</button>
+      <button id="leave" type="button" class="secondary">Leave Room</button>
+    </div>
+    <details><summary>Audio &amp; settings</summary><div class="menu-footer">
+      <label for="graphics">Graphics</label>
+      <select id="graphics"><option value="ultra">Ultra</option><option value="high">High</option><option value="medium">Medium</option><option value="balanced">Low</option></select>
+      <label for="perspective">Camera</label><select id="perspective"><option value="first">First person</option><option value="third">Over the shoulder</option></select><label>Volume <input id="volume" type="range" min="0" max="100" value="75"></label>
+      <label>Look sensitivity <input id="sensitivity" type="range" min="25" max="200" value="100"></label>
+      <button id="show-guide" class="secondary" type="button" hidden>Show co-op guide</button>
+    </div></details>
+  </div>
+</section>
+<div id="touch-controls" aria-label="Touch controls" hidden>
+  <div id="stick-zone"><div id="touch-stick"><span></span></div></div>
+  <div class="touch-actions">
+    <button data-touch="crouch">Crouch</button><button data-touch="jump">Jump</button><button data-touch="use">Fire / Use</button>
+    <button data-touch="sprint">Sprint</button><button data-touch="reload">Reload</button>
+    <button data-touch="interact">Interact</button><button data-touch="filter">Light</button>
+    <button data-touch="map">Map</button><button data-touch="pause">Menu</button>
+    <button data-touch="equipment">Equipment</button><button data-touch="med:bandage">Bandage</button>
+  </div>
+</div>
+<script src="/runtime-config.js"></script><script src="/socket.io/socket.io.js"></script><script type="module" src="/game.js"></script><script type="module" src="/touch.js"></script>
+</body></html>
+
+

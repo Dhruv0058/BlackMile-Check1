@@ -1,6 +1,8 @@
 # Blackout Mile
 
-A first-person Three.js survival horror game for two to five players connected to the same authoritative Socket.IO server. The game includes both the original co-op extraction loop and a separate Last Survivor mode.
+A third-person Three.js survival horror game for two to five players connected to the same authoritative Socket.IO server. The game includes both the original co-op extraction loop and a separate Last Survivor mode.
+
+See [the urban campaign design](DESIGN.md) for the district, camera, character assets and network cadence. Select **Story Mode** to play the three solo chapters.
 
 ## Setup
 
@@ -21,9 +23,39 @@ Rooms share the server listener but have independent match state. The `PORT` and
 
 ## Match modes
 
+### Drift Chamber physics sandbox
+
+Choose **Physics Sandbox** on the home screen or visit `/sandbox`. Roll a core into the cyan receiver within three launches. Broken gate sections persist between attempts. Restart resets the entire arena immediately. Drag to orbit, use A/D for aim and W/S for speed, Space to launch, and R to restart. Sliders and buttons also work with touch.
+
+The sandbox runs locally in the browser. The server serves Three.js, the Rapier WebAssembly module and the game files. Physics advances in fixed 1/120-second steps with continuous collision detection. The renderer interpolates rigid-body poses, uses up to five dynamic gate sections and shares a 220-particle pool across impacts and crosswind tracers. High adds bloom, Medium uses direct rendering with shadows, and Low reduces resolution and disables shadow maps.
+
+### Solo Story Mode
+
+Select **Story Mode**, choose **Dead Air**, then **Begin chapter** and **Enter chapter**. Solo uses the same Node server as multiplayer and needs one connected player. Follow the floating diamond or tactical map. Use E or Interact for pickups and switches. Timed holds advance automatically inside a five-metre radius and restart when you step outside.
+
+| Chapter | Route and encounter |
+|---|---|
+| Dead Air | Restore the radio tower at dusk. Find the spare fuse and hold the receiver for eight seconds. |
+| The Quiet Yard | Cross the sawmill, open the records shed and recover the ledger. A hidden Stalker patrol encounter rewards a quiet exit. |
+| Last Ferry | Retrieve the battery on the lakeshore. Connecting the winch brings a pack to the dock during the final fifteen-second hold. |
+
+Completing a chapter unlocks the next. Earn extra stars for using less than 70% of the time limit and finishing with at least 65 HP. The browser stores each chapter's best rank. Reloading during a mission restarts from level select or the title screen. Opening the solo menu or map freezes the server simulation.
+
+The chapter definitions live in `shared/campaign.js`. `server/StoryDirector.js` owns timers, ordered objectives, failure and scoring. `MatchRoom` runs the chapter encounters alongside the existing combat simulation. Scene and map markers read the same objective from the room snapshot.
+
+### Campaign testing checklist
+
+1. Run `npm ci`, `npm test`, then `npm start`. Enter Dead Air from an empty browser profile. Later chapters should be locked.
+2. Check the start, objective changes, final timer seconds, and result screen with sound enabled. The clock and transitions have no audio cues.
+3. Pause with M during a hold, wait, and resume. The timer and hold progress should freeze. Walk out of the ring to reset the hold.
+4. Finish a chapter, refresh, and confirm its best rank and next unlock. Fail by timeout or incapacitation and retry through Level select.
+5. Host Co-op Extraction or Last Survivor in two tabs. A second player is still required to start multiplayer.
+
+### Multiplayer
+
 | Mode | Objective |
 |---|---|
-| **Co-op Extraction** | Activate the Radio Tower, Old Sawmill, and Lakeside Boathouse relays. Return to Ranger Lodge when extraction begins at 7:00 elapsed and keep a standing teammate within 22 m when the match ends at 8:00. Late relay activation shortens the holdout. Friendly fire is disabled. Teammates can revive each other and the creek washes away blood trails. |
+| **Co-op Extraction** | Activate the Radio Exchange, Freight Works, and Ferry Terminal relays. Return to Central Dispatch when extraction begins at 7:00 elapsed and keep a standing teammate within 22 m when the match ends at 8:00. Late relay activation shortens the holdout. Friendly fire is disabled. Teammates can revive each other and the creek washes away blood trails. |
 | **Last Survivor** | Use loot and stealth against rivals and PvE to remain the final survivor. Operators are eliminated at zero HP. Current and next safe circles appear on the map. Advancing darkness damages operators once per second outside the safe circle and makes Hollows faster and more aggressive there. The clock reaches zero during the final shrink, and the match continues until a survivor or a draw is resolved. |
 
 The golden-hour lighting starts fading to night at 2:00 elapsed in both modes. Hollow packs appear from early in Last Survivor and after blackout in Co-op. They hunt by sight, investigate gunfire and sprinting, and share recent sightings with their pack. A hidden Apex Stalker location is chosen per round. Approaching within range while looking away can trigger its roar, lunge, and camera effect. White flashlight beams expose operators and can stun ordinary Hollows or enrage a bear. Red light reduces the detection range. Wind, distant calls, creaks, and a danger-responsive heartbeat are synthesized in the browser.
@@ -33,7 +65,8 @@ The golden-hour lighting starts fading to night at 2:00 elapsed in both modes. H
 | Input | Action |
 |---|---|
 | WASD / mouse | Move / aim. Right-drag or use the arrow keys if mouse capture is unavailable. |
-| Shift / C | Sprint / crouch. Low health slows movement and changes the gait. |
+| W + Shift / C | Sprint forward / crouch. Low health slows movement and changes the gait. |
+| Space / R | Jump / reload the pistol. An empty trigger pull starts a reload if reserve ammo remains. |
 | 1–5 / left click | Select pistol, flashlight, tool, medicine, or knife / use selected equipment |
 | V | Quick knife strike. A rear attack can eliminate a human or Hollow. Knife attacks have no acoustic cue or map blip. |
 | F | Cycle flashlight off, white beam, and red filter |
@@ -85,7 +118,9 @@ Run `npm test` for checks covering match timing and extraction, revive logic, ro
 
 The included `render.yaml` targets a single Render Node web service (free plan) so the frontend and Socket.IO server share one HTTPS origin. In Render, connect a GitHub repository containing this folder, create the service from the blueprint, and leave `PORT` unset so Render supplies it. Optionally set `PUBLIC_ORIGIN` to the final HTTPS URL when using a separate frontend. Render's free service may sleep after inactivity, so the first connection after idle can take a short moment.
 
-The lobby's room code is shareable as an invitation instruction: send the public URL, then the six-character code shown after **Host Game**. No localhost address is embedded in production URLs.
+From the lobby, choose **Copy invite** to share a URL that pre-fills the room code for your friends. They still select **Join Game** to enter the room. **Copy code** remains available for manual entry.
+
+The co-op field guide lists unpowered relays and changes to return and defense instructions as the squad progresses. Night starts at 06:00 remaining. Creature attacks can cause a six-second wound and brief vision fade. A knocked player blacks out briefly and has 20 seconds to receive a revive.
 
 [Socket.IO event delivery](https://socket.io/docs/v4/emitting-events/) · [Three.js materials](https://threejs.org/manual/pages/materials.html)
 

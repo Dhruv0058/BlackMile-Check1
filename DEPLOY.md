@@ -1,0 +1,10 @@
+# Publish Blackout Mile
+
+1. Push this project (the directory containing package.json) to GitHub. In Render create a Node Web Service from that repository, or use its render.yaml Blueprint. Select Free, build with npm ci --omit=dev and start with npm start. Wait until /healthz responds on the assigned HTTPS origin. The server uses Render's PORT. If the project is nested, select its directory as the service root.
+2. Import the same project into Vercel, select the same root and the Other framework preset. Set VITE_SERVER_URL to the Render HTTPS origin in Production and Preview, then deploy. The build writes static files to dist, including the Socket.IO client, models, Three.js and Drift Chamber dependencies. Share the Vercel URL. For a custom frontend domain, set PUBLIC_ORIGIN on Render to its exact HTTPS origin (comma-separated for multiple domains). HTTPS Vercel subdomains are already accepted.
+
+After changing VITE_SERVER_URL, rebuild the frontend. Open the game on two devices, check the connection badge, host a room and copy its invite. Join from device two, start and check that both clocks advance. Rooms are in memory and expire on server restart. Local npm start serves the whole game from one origin without a build.
+
+For a single public Render URL, use the repository root with the Node 22 web service in render.yaml. GitHub Actions installs from the lockfile, runs the suite, builds and archives the web client. The Blueprint waits for passing checks on main. If the existing service was created manually, apply the same build, start and auto-deploy settings in its dashboard. The separate Vercel frontend is optional. BLACKOUT_CUTSCENES defaults to true; false disables opening camera shots and keeps mission objectives active.
+
+To add a domain you own, add its hostname under the Render service Custom Domains, apply the DNS record shown there, then verify HTTPS. Forward /socket.io/ to the same service with WebSocket upgrades and no caching. Revalidate unversioned assets on deploy. Use PUBLIC_ORIGIN for any separately hosted frontend.

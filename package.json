@@ -1,1 +1,19 @@
-{"name":"blackout-mile","version":"1.0.0","private":true,"type":"module","scripts":{"start":"node server/index.js","test":"node --test"},"dependencies":{"socket.io":"4.8.1","three":"0.170.0"},"devDependencies":{"socket.io-client":"4.8.1"}}
+{
+  "name": "blackout-mile",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node server/index.js",
+    "test": "node --test",
+    "build": "node scripts/build-client.js"
+  },
+  "dependencies": {
+    "@dimforge/rapier3d-compat": "0.17.3",
+    "socket.io": "4.8.1",
+    "three": "0.170.0"
+  },
+  "devDependencies": {
+    "socket.io-client": "4.8.1"
+  }
+}
